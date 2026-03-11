@@ -1,0 +1,32 @@
+appId: com.inpututils.service
+productName: InputUtilService
+copyright: ""
+
+directories:
+  output: release
+
+files:
+  - dist-electron/**/*
+  - dist-renderer/**/*
+  - package.json
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  # Process appears as "InputUtilService.exe" in task manager
+  artifactName: "${productName}-${version}-Setup.${ext}"
+  requestedExecutionLevel: requireAdministrator
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+
+# Portable build (no installer needed)
+portable:
+  artifactName: "${productName}-${version}-Portable.${ext}"
