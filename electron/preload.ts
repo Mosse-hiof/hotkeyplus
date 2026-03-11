@@ -51,4 +51,13 @@ contextBridge.exposeInMainWorld('hotkeyAPI', {
 
   // Test combo
   testCombo: (binding: any) => ipcRenderer.invoke('test-combo', binding),
+
+  // Scripts
+  getScripts: () => ipcRenderer.invoke('get-scripts'),
+  saveScripts: (scripts: any[]) => ipcRenderer.invoke('save-scripts', scripts),
+  onScriptStateChange: (callback: (running: Record<string, boolean>) => void) => {
+    const handler = (_event: any, running: Record<string, boolean>) => callback(running);
+    ipcRenderer.on('script-state-changed', handler);
+    return () => ipcRenderer.removeListener('script-state-changed', handler);
+  },
 });

@@ -1,6 +1,20 @@
 export type RemapMode = 'simultaneous' | 'sequence';
 export type BindingType = 'remap' | 'combo';
 
+export interface Script {
+  id: string;
+  name: string;
+  triggerKey: number;          // Toggle key (press to start/stop)
+  keys: number[];              // VK codes to press in order
+  delayBetweenMs: number;      // Delay between each key press (GCD)
+  holdMs: number;              // How long to hold each key
+  targetKey: number;           // Targeting key (default: TAB = 0x09)
+  retargetEvery: number;       // 0 = never, 1 = every loop, N = every N loops
+  targetDelayMs: number;       // Wait after pressing target key (for move-to-target)
+  randomTimingMs: number;      // ± random variation on all delays
+  enabled: boolean;
+}
+
 export interface ComboStep {
   keys: number[];        // VK codes to press simultaneously
   holdMs: number;        // How long to hold (ms)
@@ -72,6 +86,10 @@ export interface HotkeyAPI {
   openLogFile: () => Promise<boolean>;
   isAdmin: () => Promise<boolean>;
   testCombo: (binding: KeyBinding) => Promise<boolean>;
+  // Scripts
+  getScripts: () => Promise<Script[]>;
+  saveScripts: (scripts: Script[]) => Promise<boolean>;
+  onScriptStateChange: (callback: (running: Record<string, boolean>) => void) => () => void;
 }
 
 declare global {

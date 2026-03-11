@@ -1063,3 +1063,81 @@ body {
   color: var(--text-muted);
   margin-top: 2px;
 }
+
+/* === Scripts Page === */
+.script-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.script-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.script-row {
+  display: flex;
+  gap: 12px;
+}
+
+.script-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.script-field label {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+.script-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.script-keys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.script-key-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.script-key-item .step-number {
+  font-size: 11px;
+  width: 20px;
+  height: 20px;
+}
+
+.script-key-item .step-key-chip {
+  flex: 1;
+}
+
+.script-key-item .step-header-actions {
+  flex-shrink: 0;
+}

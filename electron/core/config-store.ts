@@ -6,10 +6,12 @@ import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import { AppProfile } from './remap-engine';
+import type { Script } from './script-engine';
 import { log, logError } from './logger';
 
 interface AppConfig {
   profiles: AppProfile[];
+  scripts: Script[];
   settings: {
     toggleHotkey: number; // VK code for the pause/resume hotkey
     startMinimized: boolean;
@@ -28,6 +30,7 @@ const DEFAULT_CONFIG: AppConfig = {
       chatDetection: false,
     },
   ],
+  scripts: [],
   settings: {
     toggleHotkey: 0x7B, // F12
     startMinimized: false,
@@ -80,6 +83,11 @@ export function getConfig(): AppConfig {
 
 export function updateProfiles(profiles: AppProfile[]): void {
   currentConfig.profiles = profiles;
+  saveConfig();
+}
+
+export function updateScripts(scripts: Script[]): void {
+  currentConfig.scripts = scripts;
   saveConfig();
 }
 

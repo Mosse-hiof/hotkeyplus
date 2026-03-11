@@ -16,8 +16,16 @@ import {
   stopDetection,
   AppProfile,
 } from './core/remap-engine';
-import { initConfigStore, getConfig, updateProfiles, updateSettings } from './core/config-store';
+import { initConfigStore, getConfig, updateProfiles, updateScripts, updateSettings } from './core/config-store';
 import { initLogger, setFileLogging, log, logError, getLogPath } from './core/logger';
+import {
+  setScripts,
+  getRunningState,
+  handleScriptTrigger,
+  setScriptStateCallback,
+  stopAllScripts,
+} from './core/script-engine';
+import type { Script } from './core/script-engine';
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -229,6 +237,15 @@ function setupIPC(): void {
     return true;
   });
 
+  // Scripts
+  ipcMain.handle('get-scripts', () => getConfig().scripts || []);
+
+  ipcMain.handle('save-scripts', (_, scripts: Script[]) => {
+    updateScripts(scripts);
+    setScripts(scripts);
+    return true;
+  });
+
   // Import/Export profiles
   ipcMain.handle('export-profiles', async () => {
     if (!mainWindow) return false;
@@ -280,9 +297,14 @@ function setupIPC(): void {
 function startEngine(): void {
   const config = getConfig();
   setProfiles(config.profiles);
+  setScripts(config.scripts || []);
 
   setStateChangeCallback((state) => {
     mainWindow?.webContents.send('state-changed', state);
+  });
+
+  setScriptStateCallback((running) => {
+    mainWindow?.webContents.send('script-state-changed', running);
   });
 
   const success = installHook((vkCode, scanCode, isKeyDown, isInjected) => {
@@ -301,6 +323,11 @@ function startEngine(): void {
           log(`Toggle: ${!currentState.globalEnabled ? 'on' : 'off'}`);
           return true; // Suppress the toggle key itself
         }
+      }
+
+      // Script triggers — check before remap engine
+      if (!isInjected && handleScriptTrigger(vkCode, isKeyDown)) {
+        return true;
       }
 
       return handleKeyEvent(vkCode, scanCode, isKeyDown, isInjected);
@@ -356,6 +383,7 @@ app.on('window-all-closed', () => {});
 
 app.on('before-quit', () => {
   isQuitting = true;
+  stopAllScripts();
   stopDetection();
   uninstallHook();
   uninstallMouseHook();

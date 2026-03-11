@@ -48,6 +48,13 @@ export default function Sidebar({ page, onPageChange, profiles, selectedProfileI
         Combos
       </div>
       <div
+        className={`sidebar-item ${page === 'scripts' ? 'active' : ''}`}
+        onClick={() => onPageChange('scripts')}
+      >
+        <span className="icon">{'\u{1F4DC}'}</span>
+        Scripts
+      </div>
+      <div
         className={`sidebar-item ${page === 'profiles' ? 'active' : ''}`}
         onClick={() => onPageChange('profiles')}
       >

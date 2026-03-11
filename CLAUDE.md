@@ -33,7 +33,6 @@ A modern desktop key remapping tool built to replace [HotkeyP](https://github.co
 - **Stealth hardening** (Phase 4):
   - All user-visible strings sanitized (no "HotkeyPlus" anywhere in runtime)
   - File logging opt-in (OFF by default), sanitized messages
-  - Window auto-hides when game profile activates
   - GPU disabled (`--disable-gpu`, `--in-process-gpu`) to reduce process count
   - Config: `config.json`, Log: `service.log` (generic names)
 - **React UI** with dark theme:
@@ -44,7 +43,13 @@ A modern desktop key remapping tool built to replace [HotkeyP](https://github.co
   - Profiles page with process name matching + file browser
   - Settings page (toggle hotkey, file logging toggle, import/export)
   - Sidebar with activate/deactivate buttons, green active indicator, binding counts (2R 1C format)
+  - Sidebar chat detection quick-toggle per profile
+  - Admin warning banner when not running elevated
   - System tray (generic labels: "Open", "Toggle", "Quit")
+- **Admin elevation**: Required for SendInput to reach game windows (UIPI)
+  - `shell32.dll!IsUserAnAdmin()` check via koffi at startup
+  - `run.cjs` warns if not admin; UI shows warning banner
+  - `electron-builder.yml` sets `requestedExecutionLevel: requireAdministrator`
 - **electron-builder** configured: productName "InputUtilService", NSIS + portable targets
 
 ### Performance: Zero-Latency Remap Path
@@ -59,12 +64,12 @@ Current remap latency: **~0.2ms** (physical key → game receives remapped key):
 
 No `log()`, `setTimeout`, or async operations in the remap hot path. Combo timing (stagger, humanDelay, humanizedHold) only applies inside `executeCombo()`, never to simple remaps.
 
-### Not Yet Tested in Games
+### Tested in Games
 
-- Key remapping in BDO / Aion 2
-- Chat detection auto-pause with game chat
-- Combo system in actual combat
-- Profile auto-switching between games
+- **Key remapping in BDO**: Works when running as Administrator
+- **Chat detection in BDO**: `GetGUIThreadInfo` does NOT work — BDO uses custom UI, no Win32 caret. Use toggle hotkey (Home) to manually pause when chatting.
+- **Combo system in actual combat**: Not yet tested
+- **Profile auto-switching between games**: Not yet tested
 
 ---
 
@@ -73,9 +78,10 @@ No `log()`, `setTimeout`, or async operations in the remap hot path. Combo timin
 1. **koffi FFI** — Calls Win32 APIs directly from Node.js, no C++ compilation or node-gyp. No injected DLL artifacts.
 2. **SendInput with dwExtraInfo=0** — Pending-counter loop prevention leaves no static signature. Anti-cheats checking dwExtraInfo see nothing.
 3. **WH_KEYBOARD_LL + WH_MOUSE_LL** — System-wide low-level hooks, works across all windows including games.
-4. **GetGUIThreadInfo** — Caret detection for chat pause. Scoped to game profiles only.
+4. **GetGUIThreadInfo** — Caret detection for chat pause. Works for standard Win32 apps, NOT for games with custom UIs (BDO, Aion 2).
 5. **WinEventHook** — Event-driven foreground detection (no polling).
 6. **void* lParam** — CRITICAL: koffi's HOOKPROC must use `void*` not `intptr` for lParam.
+7. **IsUserAnAdmin** — Admin check via shell32.dll for UIPI warning.
 
 ## What Didn't Work (and Fixes Applied)
 
@@ -90,6 +96,18 @@ No `log()`, `setTimeout`, or async operations in the remap hot path. Combo timin
 ### Chat Detection False Positives
 **Problem:** `GetGUIThreadInfo` fires for ALL apps with text inputs.
 **Fix:** Only run for profiles with `processNames.length > 0`.
+
+### GUITHREADINFO Struct Offset Bug (CRITICAL)
+**Problem:** `hwndCaret` was read at offset 8 (actually `hwndActive`) instead of offset 48. Every foreground window has `hwndActive` set, so chat was "always detected".
+**Fix:** Corrected offset to 48 per x64 struct layout. Added full struct layout comments.
+
+### Chat Detection Doesn't Work in BDO
+**Problem:** BDO uses a custom game engine UI — `GetGUIThreadInfo` never reports a caret for the in-game chat box.
+**Status:** No fix. Use toggle hotkey (Home) to manually pause/resume when chatting. Enter/Escape tracking was tried but doesn't work (Enter pressed multiple times for consecutive messages, Escape used for other UI elements).
+
+### SendInput Not Reaching Games (UIPI)
+**Problem:** Games run elevated (Xigncode3/GameGuard), `SendInput` from non-admin process is blocked by Windows UIPI.
+**Fix:** App must run as Administrator. Added admin check, UI warning, and `requestedExecutionLevel: requireAdministrator` in electron-builder.
 
 ### dwExtraInfo Detection
 **Problem:** Static `EXTRA_INFO_MARKER` (0x484B504C) was a textbook anti-cheat signature.
@@ -189,6 +207,8 @@ Detailed analysis in `docs/security-analysis.md`.
 - Need `build/icon.ico` before running `npm run dist`
 - User does NOT want "Start with Windows" — prefers manual launch
 - Existing config at old path (`hotkeyplus-config.json`) won't auto-migrate — need to re-create bindings or manually copy
+- Chat detection (GetGUIThreadInfo) doesn't work for games with custom UIs (BDO, Aion 2) — use toggle hotkey instead
+- Must run as Administrator for game compatibility (UIPI)
 
 ## User Preferences
 
@@ -215,9 +235,15 @@ Detailed analysis in `docs/security-analysis.md`.
 - When combo A finishes naturally (not manually stopped), combo B auto-starts
 - Chained combo runs with its own options (repeat mode, weave, timing)
 
+## Repository
+
+- **GitHub**: https://github.com/Mosse-hiof/hotkeyplus.git
+- **Branch**: main
+
 ## Next Steps
 
-1. **Test in actual games** — BDO and Aion 2 with real combat
-2. **Create app icon** — replace purple square tray icon
-3. **Package with electron-builder** — `npm run dist` once icon exists
-4. **Phase 6 (Interception driver)** — only if game testing reveals detection issues
+1. **Test combo system in BDO combat** — verify humanized timing in practice
+2. **Test in Aion 2** — verify remaps and profile auto-switching
+3. **Create app icon** — replace purple square tray icon
+4. **Package with electron-builder** — `npm run dist` once icon exists
+5. **Phase 6 (Interception driver)** — only if game testing reveals detection issues

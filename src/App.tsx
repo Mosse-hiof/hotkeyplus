@@ -5,8 +5,9 @@ import Sidebar from './components/Sidebar';
 import BindingsPage from './components/BindingsPage';
 import ProfilesPage from './components/ProfilesPage';
 import SettingsPage from './components/SettingsPage';
+import ScriptsPage from './components/ScriptsPage';
 
-type Page = 'remaps' | 'combos' | 'profiles' | 'settings';
+type Page = 'remaps' | 'combos' | 'scripts' | 'profiles' | 'settings';
 
 export default function App() {
   const [page, setPage] = useState<Page>('remaps');
@@ -134,6 +135,7 @@ export default function App() {
               bindingType="combo"
             />
           )}
+          {page === 'scripts' && <ScriptsPage />}
           {page === 'profiles' && (
             <ProfilesPage
               profiles={profiles}
